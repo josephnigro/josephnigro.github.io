@@ -1,0 +1,61 @@
+name: Update Boise State alumni wording
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/alumni-wording.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update-copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Change Boise State student descriptions to past tense
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c '
+          from pathlib import Path
+          edits = {
+              "index.html": [
+                  ("At Boise State University, I work on projects", "At Boise State University, I worked on projects"),
+                  ("ACADEMIC HOME", "ALMA MATER"),
+                  ("GRADUATE STUDY", "GRADUATE TRAINING"),
+                  ("Boise, Idaho · Boise State University", "Boise, Idaho · Boise State University alumnus")
+              ],
+              "about.html": [
+                  ("I pursued graduate study in applied anthropology at Boise State University, where I began incorporating", "I was a graduate student in applied anthropology at Boise State University, where I incorporated"),
+                  ("Boise State University · Expected December 2026", "Boise State University · December 2026")
+              ],
+              "research.html": [
+                  ("Current and previous research at Boise State University", "Research I conducted during my time at Boise State University"),
+                  ("As a graduate research assistant, I contribute to", "As a graduate research assistant, I contributed to"),
+                  ("My responsibilities include", "My responsibilities included"),
+                  ("Through the PLACE Scholar program, I also examine", "Through the PLACE Scholar program, I also examined")
+              ],
+              "portfolio.html": [
+                  ("My graduate training has allowed me", "My graduate training allowed me")
+              ],
+              "cv.html": [
+                  ("Boise State University", "Boise State University alumnus")
+              ]
+          }
+          for name, replacements in edits.items():
+              file = Path(name)
+              contents = file.read_text(encoding="utf-8")
+              for before, after in replacements:
+                  if contents.count(before) != 1:
+                      raise SystemExit("Expected exactly one matching phrase in " + name + ": " + before)
+                  contents = contents.replace(before, after)
+              file.write_text(contents, encoding="utf-8")
+          '
+          rm -f .github/workflows/alumni-wording.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Describe Boise State education in past tense"
+            git push origin HEAD:main
+          fi
