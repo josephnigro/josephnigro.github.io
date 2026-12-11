@@ -1,0 +1,29 @@
+name: Import Joseph Nigro website
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-website:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Import complete portfolio
+        run: |
+          curl -fL --retry 3 --max-time 90 -o /tmp/portfolio.zip 'https://d89344d1-cace-459d-b7d4-3940afb5eb1b.usrfiles.com/archives/e6d69d_8134b3e32bf6479bb399037f0fabaf48.zip'
+          unzip -oq /tmp/portfolio.zip -d .
+          rm -f .github/workflows/import-website.yml .github/workflows/pages.yml
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Import complete Joseph Nigro portfolio"
+            git push
+          fi
