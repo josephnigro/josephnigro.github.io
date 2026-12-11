@@ -1,0 +1,29 @@
+name: Remove Wix hosting script from migrated portfolio
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/clean-migrated-pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove unnecessary Wix runtime from static pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for page in index.html about.html research.html portfolio.html presentations.html future.html cv.html; do
+            perl -0777 -i -pe 's!\x3cscript id="wix-site-script".*?\x3c/script\x3e!!sg' "${page}"
+          done
+          rm -f .github/workflows/clean-migrated-pages.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove Wix script from GitHub portfolio"
+            git push origin HEAD:main
+          fi
